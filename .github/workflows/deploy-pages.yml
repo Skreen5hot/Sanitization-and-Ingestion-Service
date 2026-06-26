@@ -1,0 +1,47 @@
+name: Deploy SIS demo to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - ".github/workflows/deploy-pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  # GATE: the conformance suite (the spec's Appendix A vectors) must pass before the demo publishes.
+  # Enforcement inside the only path to publish, default-deny. (The Auditor output-fidelity ledger for the
+  # runtime sanitize() outputs lands next, as instance 3, and joins this job.)
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: SIS conformance suite (Appendix A vectors)
+        run: node docs/sis/test/run.mjs
+
+  deploy:
+    needs: audit
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: docs
+      - id: deployment
+        uses: actions/deploy-pages@v4
