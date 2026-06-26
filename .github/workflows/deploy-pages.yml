@@ -30,6 +30,8 @@ jobs:
           node-version: '20'
       - name: SIS conformance suite (Appendix A vectors)
         run: node docs/sis/test/run.mjs
+      - name: SIS output-fidelity audit (Auditor instance 3 -- sanitize() outputs say true things)
+        run: node docs/js/audit/sis-audit.test.mjs
 
   deploy:
     needs: audit
